@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalman Altitude & Lidar Fusion Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-card: #1e293b;
+            --border-color: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-green: #4ade80;
+            --accent-red: #f87171;
+            --accent-yellow: #fbbf24;
+            --accent-purple: #c084fc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+            transform: translateY(-1px);
+        }
+
+        button.connected {
+            background-color: #15803d;
+        }
+
+        button.btn-danger {
+            background-color: #dc2626;
+        }
+        button.btn-danger:hover {
+            background-color: #b91c1c;
+        }
+
+        button.btn-warning {
+            background-color: #d97706;
+        }
+        button.btn-warning:hover {
+            background-color: #b45309;
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        .value-kalman { color: var(--accent-blue); }
+        .value-lidar  { color: var(--accent-green); }
+        .value-baro   { color: var(--accent-red); }
+        .value-vel    { color: var(--accent-yellow); }
+        .value-alpha  { color: var(--accent-purple); }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 3fr 1.2fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            height: 480px;
+            position: relative;
+        }
+
+        .control-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .control-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .control-group label span {
+            color: var(--text-primary);
+            font-family: monospace;
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-blue);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .status-offline { background-color: #475569; color: #cbd5e1; }
+        .status-online  { background-color: #166534; color: #86efac; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div>
+            <h1>🚁 Kalman 2D Altitude & Lidar Fusion Dashboard</h1>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.2rem;">
+                Hệ thống kiểm chứng và tinh chỉnh dung hợp Độ cao Lidar ToF MT-06 (6m) + Áp kế BMP388
+            </p>
+        </div>
+        <div class="header-controls">
+            <span id="connStatus" class="status-badge status-offline">CHƯA KẾT NỐI</span>
+            <button id="btnConnect">🔌 Kết nối Cổng COM</button>
+        </div>
+    </div>
+
+    <!-- 5 Thẻ thông số thời gian thực -->
+    <div class="grid-cards">
+        <div class="card">
+            <div class="card-label">Độ cao Kalman Fused (m)</div>
+            <div id="valKalman" class="card-value value-kalman">0.000</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Lidar ToF MT-06 (m)</div>
+            <div id="valLidar" class="card-value value-lidar">0.000</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Áp kế Barometer (m)</div>
+            <div id="valBaro" class="card-value value-baro">0.000</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Vận tốc đứng Vz (m/s)</div>
+            <div id="valVel" class="card-value value-vel">0.000</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Tỷ lệ hòa trộn Lidar Alpha</div>
+            <div id="valAlpha" class="card-value value-alpha">0%</div>
+        </div>
+        <div class="card">
+            <div class="card-label">Tần số MT-06 (Hz)</div>
+            <div id="valMtfHz" class="card-value" style="color: #f87171;">0.0 Hz</div>
+        </div>
+    </div>
+
+    <div class="main-layout">
+        <!-- Đồ thị trực quan thời gian thực -->
+        <div class="chart-container">
+            <canvas id="altitudeChart"></canvas>
+        </div>
+
+        <!-- Bảng điều khiển & Tinh chỉnh Tuning -->
+        <div class="control-panel">
+            <h3 style="font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                ⚙️ Tinh chỉnh Tham số Kalman
+            </h3>
+
+            <div class="control-group">
+                <label>Nhiễu Lidar (R_lidar): <span id="lblRLidar">0.0020</span></label>
+                <input type="range" id="rngRLidar" min="0.0005" max="0.0100" step="0.0005" value="0.0020">
+            </div>
+
+            <div class="control-group">
+                <label>Nhiễu Áp kế (R_baro): <span id="lblRBaro">0.0150</span></label>
+                <input type="range" id="rngRBaro" min="0.0050" max="0.0500" step="0.0025" value="0.0150">
+            </div>
+
+            <div class="control-group">
+                <label>Nhiễu Gia tốc IMU (Q_accel): <span id="lblQAccel">0.0050</span></label>
+                <input type="range" id="rngQAccel" min="0.0010" max="0.0200" step="0.0010" value="0.0050">
+            </div>
+
+            <div class="control-group">
+                <label>Bắt đầu hòa trộn Fade (m): <span id="lblFade">2.00</span></label>
+                <input type="range" id="rngFade" min="0.50" max="4.00" step="0.10" value="2.00">
+            </div>
+
+            <div class="control-group">
+                <label>Trần tối đa Lidar Max (m): <span id="lblMax">4.50</span></label>
+                <input type="range" id="rngMax" min="1.50" max="5.50" step="0.10" value="4.50">
+            </div>
+
+            <div class="btn-grid">
+                <button id="btnArm" class="btn-warning">🛡️ ARM (Chốt 0m)</button>
+                <button id="btnDisarm">🔓 DISARM</button>
+            </div>
+
+            <button id="btnReset" class="btn-danger" style="margin-top: 0.2rem;">🔄 Reset Kalman 0.00m</button>
+        </div>
+    </div>
+
+    <script>
+        let port, reader, writer;
+        let isConnected = false;
+        let lineBuffer = "";
+
+        const MAX_POINTS = 150;
+        const labels = Array(MAX_POINTS).fill("");
+        const dataKalman = Array(MAX_POINTS).fill(null);
+        const dataLidar = Array(MAX_POINTS).fill(null);
+        const dataBaro = Array(MAX_POINTS).fill(null);
+        const dataVel = Array(MAX_POINTS).fill(null);
+
+        // Khởi tạo đồ thị Chart.js
+        const ctx = document.getElementById('altitudeChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Kalman Fused (m)',
+                        data: dataKalman,
+                        borderColor: '#38bdf8',
+                        borderWidth: 2.5,
+                        pointRadius: 0,
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Lidar ToF (m)',
+                        data: dataLidar,
+                        borderColor: '#4ade80',
+                        borderWidth: 1.5,
+                        borderDash: [4, 4],
+                        pointRadius: 0,
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Barometer (m)',
+                        data: dataBaro,
+                        borderColor: '#f87171',
+                        borderWidth: 1.2,
+                        pointRadius: 0,
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Vận tốc Vz (m/s)',
+                        data: dataVel,
+                        borderColor: '#fbbf24',
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        tension: 0.1,
+                        yAxisID: 'yVel'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                scales: {
+                    x: { display: false },
+                    y: {
+                        title: { display: true, text: 'Độ cao (mét)', color: '#94a3b8' },
+                        grid: { color: '#334155' },
+                        ticks: { color: '#94a3b8' }
+                    },
+                    yVel: {
+                        position: 'right',
+                        title: { display: true, text: 'Vận tốc (m/s)', color: '#fbbf24' },
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: '#fbbf24' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#f8fafc', font: { weight: 'bold' } }
+                    }
+                }
+            }
+        });
+
+        // Kết nối Cổng COM Web Serial
+        document.getElementById('btnConnect').addEventListener('click', async () => {
+            if (!navigator.serial) {
+                alert("Trình duyệt không hỗ trợ Web Serial! Hãy sử dụng Google Chrome hoặc Microsoft Edge.");
+                return;
+            }
+
+            if (isConnected) {
+                if (reader) await reader.cancel();
+                if (port) await port.close();
+                setConnected(false);
+                return;
+            }
+
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 115200 });
+                writer = port.writable.getWriter();
+                setConnected(true);
+                readLoop();
+            } catch (err) {
+                console.error("Lỗi kết nối cổng Serial:", err);
+                alert("Không thể kết nối cổng COM: " + err.message);
+            }
+        });
+
+        function setConnected(status) {
+            isConnected = status;
+            const btn = document.getElementById('btnConnect');
+            const badge = document.getElementById('connStatus');
+            if (status) {
+                btn.textContent = "🔌 Ngắt kết nối";
+                btn.classList.add('connected');
+                badge.textContent = "ĐÃ THÔNG TUYẾN";
+                badge.className = "status-badge status-online";
+            } else {
+                btn.textContent = "🔌 Kết nối Cổng COM";
+                btn.classList.remove('connected');
+                badge.textContent = "CHƯA KẾT NỐI";
+                badge.className = "status-badge status-offline";
+            }
+        }
+
+        async function sendCommand(cmd) {
+            if (!writer) return;
+            const encoder = new TextEncoder();
+            await writer.write(encoder.encode(cmd + "\n"));
+        }
+
+        // Đọc dữ liệu từ Serial liên tục
+        async function readLoop() {
+            const textDecoder = new TextDecoderStream();
+            const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+            reader = textDecoder.readable.getReader();
+
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    if (value) {
+                        lineBuffer += value;
+                        let lines = lineBuffer.split('\n');
+                        lineBuffer = lines.pop(); // Giữ lại phần chưa hoàn chỉnh
+                        for (let line of lines) {
+                            parseSerialLine(line.trim());
+                        }
+                    }
+                }
+            } catch (err) {
+                console.warn("Mất kết nối Serial:", err);
+            } finally {
+                reader.releaseLock();
+                setConnected(false);
+            }
+        }
+
+        // Phân tích dòng Serial Plotter: "Kalman_Fused:0.523 Lidar_Raw:0.520 Baro_Raw:0.480 Velocity_Z:0.010 Alpha:1.00 MT06_Hz:49.8 MT06_B1:12345 MT06_B2:0"
+        function parseSerialLine(line) {
+            if (!line.startsWith("Kalman_Fused:")) return;
+
+            const tokens = line.split(' ');
+            let kalman = null, lidar = null, baro = null, vel = null, alpha = null, mtfHz = null, b1 = 0, b2 = 0;
+
+            for (let t of tokens) {
+                const parts = t.split(':');
+                if (parts.length === 2) {
+                    const k = parts[0];
+                    const v = parseFloat(parts[1]);
+                    if (k === 'Kalman_Fused') kalman = v;
+                    else if (k === 'Lidar_Raw') lidar = v;
+                    else if (k === 'Baro_Raw') baro = v;
+                    else if (k === 'Velocity_Z') vel = v;
+                    else if (k === 'Alpha') alpha = v;
+                    else if (k === 'MT06_Hz' || k === 'MTF_Hz') mtfHz = v;
+                    else if (k === 'MT06_B1' || k === 'MTF_B1') b1 = parseInt(parts[1]);
+                    else if (k === 'MT06_B2' || k === 'MTF_B2') b2 = parseInt(parts[1]);
+                }
+            }
+
+            if (kalman !== null) {
+                // Cập nhật giá trị lên thẻ
+                document.getElementById('valKalman').textContent = kalman.toFixed(3);
+                document.getElementById('valLidar').textContent = lidar !== null ? lidar.toFixed(3) : "---";
+                document.getElementById('valBaro').textContent = baro !== null ? baro.toFixed(3) : "---";
+                document.getElementById('valVel').textContent = vel !== null ? (vel >= 0 ? "+" : "") + vel.toFixed(3) : "0.000";
+                document.getElementById('valAlpha').textContent = alpha !== null ? Math.round(alpha * 100) + "%" : "0%";
+
+                if (mtfHz !== null) {
+                    const elHz = document.getElementById('valMtfHz');
+                    if (elHz) {
+                        if (mtfHz > 15) {
+                            let pinText = (b1 > 0 && b2 === 0) ? " [Pad 1_TX]" : ((b2 > 0 && b1 === 0) ? " [Pad 2_RX]" : "");
+                            elHz.textContent = mtfHz.toFixed(1) + " Hz" + pinText;
+                            elHz.style.color = "var(--accent-green)";
+                        } else {
+                            elHz.textContent = "0 Hz (P1:" + b1 + "B | P2:" + b2 + "B)";
+                            elHz.style.color = "var(--accent-red)";
+                        }
+                    }
+                }
+
+                // Đẩy vào đồ thị
+                dataKalman.push(kalman); dataKalman.shift();
+                dataLidar.push(lidar); dataLidar.shift();
+                dataBaro.push(baro); dataBaro.shift();
+                dataVel.push(vel); dataVel.shift();
+
+                chart.update();
+            }
+        }
+
+        // Tinh chỉnh Slider sự kiện có Debounce chống nghẽn Serial
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        const debouncedSend = debounce((cmd) => sendCommand(cmd), 80);
+
+        document.getElementById('rngRLidar').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value).toFixed(4);
+            document.getElementById('lblRLidar').textContent = v;
+            debouncedSend('rl ' + v);
+        });
+
+        document.getElementById('rngRBaro').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value).toFixed(4);
+            document.getElementById('lblRBaro').textContent = v;
+            debouncedSend('rb ' + v);
+        });
+
+        document.getElementById('rngQAccel').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value).toFixed(4);
+            document.getElementById('lblQAccel').textContent = v;
+            debouncedSend('qa ' + v);
+        });
+
+        document.getElementById('rngFade').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value).toFixed(2);
+            document.getElementById('lblFade').textContent = v;
+            debouncedSend('fade ' + v);
+        });
+
+        document.getElementById('rngMax').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value).toFixed(2);
+            document.getElementById('lblMax').textContent = v;
+            debouncedSend('max ' + v);
+        });
+
+        document.getElementById('btnArm').addEventListener('click', () => sendCommand('arm'));
+        document.getElementById('btnDisarm').addEventListener('click', () => sendCommand('disarm'));
+        document.getElementById('btnReset').addEventListener('click', () => sendCommand('reset'));
+    </script>
+</body>
+</html>

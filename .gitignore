@@ -1,0 +1,64 @@
+# === Báo cáo, Video, Bản vẽ 3D và Nhật ký bay lớn (lưu riêng trên Google Drive) ===
+Bao_Cao_DATN/
+file_3d/
+Clip_DATN_Ver3_Assets/
+Clip_DATN_Ver3_CapCut_Draft/
+Luu_Do_DATN/
+files/
+files.zip
+App_Drone_GCS/flight_logs/
+analysis/figures/
+analysis/figures_print/
+analysis/output/
+
+# === Thư mục thử nghiệm cũ không dùng trong bản hoàn thiện ===
+Test_MTF02P_OpticalFlow/
+Test_MTF02P_Bridge/
+
+# === Tệp nhị phân, media, dữ liệu lớn ===
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.docx
+*.pdf
+*.zip
+*.rar
+*.7z
+*.exe
+*.o
+*.obj
+*.bin
+*.elf
+*.csv
+*.log
+*.png
+*.jpg
+*.jpeg
+*.bak
+
+# === Cấu hình IDE / Build / Cache ===
+.vscode/
+src/.vscode/
+.clangd
+.pio/
+__pycache__/
+*.pyc
+*.pyo
+
+# === Tệp nháp cục bộ tại thư mục gốc ===
+ESEKF_Theory_and_References.*
+ESEKF_Tuning_Dashboard.html
+mico_guide.html
+xem_luu_do.html
+Luu_Do_He_Thong_Mermaid.txt
+project_analysis.md
+analyze_27.py
+analyze_logs.py
+detailed_analysis.py
+find_flight_display.py
+find_mission_json.py
+inspect_ch6.py
+App_Drone_GCS/1.json
+App_Drone_GCS/2.json
+App_Drone_GCS/last_mission_autosave.json
