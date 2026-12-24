@@ -9,10 +9,10 @@ Kho lưu trữ này chứa toàn bộ mã nguồn phần mềm nhúng, cầu n�
   - Vòng điều khiển thái độ & động cơ chạy cố định ở **500 Hz (chu kỳ 2,000 ms)** trên Core 1; các tác vụ cảm biến và truyền thông không đồng bộ chạy trên Core 0.
   - Hòa trộn đa cảm biến: IMU **ICM-20602** (SPI), áp kế **BMP388** (I2C), la bàn số **QMC5883P** (I2C), cảm biến đo khoảng cách laser **MT-06** (UART), định vị vệ tinh **u-blox M10 / BZ-251** (UART UBX).
   - Bộ ước lượng: **ES-EKF** ước lượng thái độ Quaternion, **Kalman 2D** kết hợp laser MT-06 & áp kế BMP388 ước lượng độ cao/vận tốc đứng, **Kalman 2D** ước lượng vị trí/vận tốc ngang GPS–IMU.
-  - 4 chế độ bay hoàn chỉnh: **Tự cân bằng (`STABILIZE`)**, **Giữ độ cao (`ALTHOLD`)**, **Giữ vị trí GPS (`POSHOLD`)**, và **Bay tự động theo lộ trình 6 điểm GPS & tự hạ cánh về Home (`AUTO`)**.
+  - 4 chế độ bay hoàn chỉnh: **Tự cân bằng (`STABILIZE`)**, **Giữ độ cao (`ALTHOLD`)**, **Giữ vị trí GPS (`POSHOLD`)**, và **Bay tự động theo lộ trình các điểm GPS & tự hạ cánh về Home (`AUTO`)**.
 - **Cầu nối vô tuyến mặt đất (ESP32-C3):** Truyền nhận hai chiều giao thức **ESP-NOW 2,4 GHz** giữa UAV và máy tính qua cổng USB-Serial.
 - **Phần mềm Trạm mặt đất (`App_Drone_GCS`, Python/PyQt5):** Giao diện 6 thẻ (Bay & HUD, Hiệu chuẩn & Cấu hình, Tinh chỉnh PID, Lập kế hoạch bay GPS, Giám sát giữ vị trí, Đồ thị thời gian thực) kèm tự động ghi nhật ký CSV.
-- **Tiện ích tay cầm điều khiển (`RadioMaster_TX15_Widget`, EdgeTX Lua):** Hiển thị HUD đường chân trời nhân tạo, chế độ bay, điện áp pin, số vệ tinh và chất lượng liên kết **CRSF/ExpressLRS** trực tiếp trên màn hình tay cầm **RadioMaster TX15**.
+- **Tiện ích tay cầm điều khiển (`RadioMaster_TX15_Widget`, EdgeTX Lua):** Hiển thị HUD đường chân trời nhân tạo, chế độ bay, số vệ tinh và chất lượng liên kết **CRSF/ExpressLRS** trực tiếp trên màn hình tay cầm **RadioMaster TX15**.
 
 ---
 
