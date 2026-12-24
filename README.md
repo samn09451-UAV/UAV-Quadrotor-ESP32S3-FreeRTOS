@@ -1,12 +1,5 @@
 # Thiết kế và chế tạo mạch điều khiển bay Quadrotor trên ESP32-S3 sử dụng FreeRTOS
 
-> **Đồ án Tốt nghiệp Kỹ sư Kỹ thuật Hàng không — Học viện Hàng không Việt Nam (VAA)**
-> - **Sinh viên thực hiện:** Nguyễn Nhàn Nhân Sâm (MSSV: 2331530020)
-> - **Giảng viên hướng dẫn:** ThS. Phương Hữu Công
-> - **Kho lưu trữ:** Riêng tư (Private) — Phục vụ lưu trữ mã nguồn và kiểm chứng Hội đồng ĐATN.
-
----
-
 ## 1. Tổng quan hệ thống
 
 Kho lưu trữ này chứa toàn bộ mã nguồn phần mềm nhúng, cầu nối vô tuyến, phần mềm trạm mặt đất (GCS), tiện ích hiển thị trên tay cầm điều khiển và bộ công cụ mô phỏng/kiểm thử cho hệ thống **UAV bốn cánh quay (Quadrotor)** tự thiết kế chạy trên vi điều khiển **ESP32-S3-N16R8** (lõi kép, **FreeRTOS 500 Hz**).
