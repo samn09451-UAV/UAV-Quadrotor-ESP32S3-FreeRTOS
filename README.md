@@ -39,10 +39,3 @@ FC_esp32_s3/
 ├── Simulation_Position_GUI/        # Mô phỏng ước lượng vị trí
 ├── Test_*/                         # Các bộ mã kiểm thử độc lập từng cảm biến và bộ lọc EKF
 └── analysis/                       # Kịch bản Python phân tích nhật ký bay CSV & vẽ biểu đồ Chương 4
-```
-
----
-
-## 3. Dữ liệu thực nghiệm & Bản vẽ 3D (Google Drive)
-
-Các tệp dung lượng lớn (video bay thử nghiệm 4 chế độ `Clip_DATN_Ver(3).mp4`, toàn bộ 436 tệp nhật ký bay CSV `flight_logs`, và bộ bản vẽ lắp ráp 3D SolidWorks `Assem15.SLDASM` + tệp in 3D `.STL`) được lưu trữ trong thư mục Google Drive đính kèm tại phần **Phụ lục** của báo cáo ĐATN.
